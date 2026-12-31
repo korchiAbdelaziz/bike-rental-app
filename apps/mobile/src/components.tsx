@@ -5,15 +5,18 @@ import { useApp } from './context';
 export const LIME = '#B8E62E';
 export const BLACK = '#111111';
 
-/** Baaydar logo — lime B + aaydar, black/lime premium wordmark. */
+/** Baaydar logo — flat lowercase wordmark, lime double "aa" + lime road trait. No 3D, no wheel, no "!". */
 export function BaaydarLogo({ size = 30 }: { size?: number }) {
   const { colors } = useApp();
   return (
-    <Text style={{ fontFamily: 'ArchivoBlack', fontSize: size, letterSpacing: -1 }}>
-      <Text style={{ color: LIME, fontStyle: 'italic' }}>B</Text>
-      <Text style={{ color: colors.text }}>aaydar</Text>
-      <Text style={{ color: LIME }}>.</Text>
-    </Text>
+    <View>
+      <Text style={{ fontFamily: 'ArchivoBlack', fontSize: size, letterSpacing: -1, lineHeight: size + 2 }}>
+        <Text style={{ color: colors.text }}>b</Text>
+        <Text style={{ color: LIME }}>aa</Text>
+        <Text style={{ color: colors.text }}>ydar</Text>
+      </Text>
+      <View style={{ height: 4, borderRadius: 2, backgroundColor: LIME, marginTop: 1 }} />
+    </View>
   );
 }
 
@@ -91,6 +94,7 @@ export function PremiumDateTimePicker({
         <View style={[s.sheetCard, { backgroundColor: colors.bg }]}>
           <View style={s.sheetHandle} />
           <Text style={[s.sheetTitle, { color: colors.text }]}>{t('insertDate')}</Text>
+          <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 12, paddingBottom: 4 }}>
 
           <Text style={[s.pickerLabel, { color: colors.text }]}>📅 {t('chooseDate')}</Text>
           <View style={s.monthRow}>
@@ -126,30 +130,29 @@ export function PremiumDateTimePicker({
 
           <Text style={[s.pickerLabel, { color: colors.text }]}>◷ {t('chooseTime')}</Text>
           <Text style={{ color: colors.muted, fontSize: 12 }}>{t('pastUnavailable')}</Text>
-          <View style={s.timeCols}>
+          {/* ONE single HH:MM picker: hours and minutes wheels together in one box */}
+          <View style={[s.timeWheelBox, { backgroundColor: colors.card }]}>
             <View style={{ flex: 1 }}>
-              <Text style={[s.timeColLabel, { color: colors.muted }]}>{t('hour')}</Text>
-              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false}>
+              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled>
                 {Array.from({ length: 24 }, (_, h) => {
                   const dis = hourDisabled(h); const active = hour === h;
                   return (
                     <Pressable key={h} disabled={dis} onPress={() => { setHour(h); if (minute !== null && isToday && h === now.getHours() && minute <= now.getMinutes()) setMinute(null); }}
-                      style={[s.timeChip, { backgroundColor: colors.card }, active && s.timeChipOn, dis && s.disabled]}>
+                      style={[s.timeChip, { backgroundColor: colors.bg }, active && s.timeChipOn, dis && s.disabled]}>
                       <Text style={{ color: active ? BLACK : colors.text, fontWeight: '800' }}>{String(h).padStart(2, '0')}</Text>
                     </Pressable>
                   );
                 })}
               </ScrollView>
             </View>
-            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 20, marginTop: 44 }}>:</Text>
+            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 22, marginTop: 62 }}>:</Text>
             <View style={{ flex: 1 }}>
-              <Text style={[s.timeColLabel, { color: colors.muted }]}>{t('minutes')}</Text>
-              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false}>
+              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false} nestedScrollEnabled>
                 {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => {
                   const dis = minuteDisabled(m); const active = minute === m;
                   return (
                     <Pressable key={m} disabled={dis} onPress={() => setMinute(m)}
-                      style={[s.timeChip, { backgroundColor: colors.card }, active && s.timeChipOn, dis && s.disabled]}>
+                      style={[s.timeChip, { backgroundColor: colors.bg }, active && s.timeChipOn, dis && s.disabled]}>
                       <Text style={{ color: active ? BLACK : colors.text, fontWeight: '800' }}>{String(m).padStart(2, '0')}</Text>
                     </Pressable>
                   );
@@ -158,8 +161,9 @@ export function PremiumDateTimePicker({
             </View>
           </View>
 
+          </ScrollView>
           {selected && (
-            <Text style={{ color: colors.text, fontWeight: '800', textAlign: 'center' }}>
+            <Text style={{ color: colors.text, fontWeight: '800', textAlign: 'center' }} numberOfLines={1}>
               {selected.toLocaleDateString(locale)} · {String(hour).padStart(2, '0')}:{String(minute).padStart(2, '0')}
             </Text>
           )}
@@ -229,8 +233,8 @@ export function CompactCTA({
   return (
     <View style={[s.ctaBar, { bottom }]}>
       <View style={{ flexShrink: 1 }}>
-        {!!price && <Text style={s.ctaPrice}>{price}</Text>}
-        {!!sub && <Text style={s.ctaSub}>{sub}</Text>}
+        {!!price && <Text style={s.ctaPrice} numberOfLines={1} adjustsFontSizeToFit>{price}</Text>}
+        {!!sub && <Text style={s.ctaSub} numberOfLines={1}>{sub}</Text>}
       </View>
       <Pressable disabled={disabled} onPress={onPress} onPressIn={() => spring(0.95)} onPressOut={() => spring(1)}>
         <Animated.View style={[s.ctaBtn, { transform: [{ scale }], opacity: disabled ? 0.4 : 1 }]}>
@@ -269,14 +273,13 @@ export function Quantity({ value, max, onChange, compact }: { value: number; max
   );
 }
 
-/** Bottom navigation from the mockup: Accueil / Explorer / Favoris (red badge) / Profil. */
+/** Bottom navigation: Accueil / Favoris (red badge) / Profil only. */
 export function BottomNav({
   tab, favCount, onTab,
-}: { tab: string; favCount: number; onTab: (tab: 'home' | 'explorer' | 'favorites' | 'profile') => void }) {
+}: { tab: string; favCount: number; onTab: (tab: 'home' | 'favorites' | 'profile') => void }) {
   const { t, colors } = useApp();
   const items = [
     { key: 'home', icon: '⌂', label: t('home') },
-    { key: 'explorer', icon: '◎', label: t('explorer') },
     { key: 'favorites', icon: '♥', label: t('favorites') },
     { key: 'profile', icon: '◉', label: t('profile') },
   ] as const;
@@ -397,7 +400,7 @@ const s = StyleSheet.create({
   shopCard: { borderRadius: 20, padding: 16, gap: 6 },
   mapsBtn: { alignSelf: 'flex-start', backgroundColor: LIME, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8, marginTop: 4 },
   sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)' },
-  sheetCard: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12, maxHeight: '92%' },
+  sheetCard: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12, maxHeight: '88%' },
   sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#D8DCCB', alignSelf: 'center' },
   sheetTitle: { fontFamily: 'ArchivoBlack', fontSize: 19 },
   pickerLabel: { fontFamily: 'ArchivoBlack', fontSize: 14, marginTop: 4 },
@@ -410,8 +413,7 @@ const s = StyleSheet.create({
   dayCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   dayCircleOn: { backgroundColor: LIME },
   dayToday: { borderWidth: 1.5, borderColor: LIME },
-  timeCols: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  timeColLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  timeWheelBox: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', borderRadius: 22, padding: 12 },
   timeScroll: { maxHeight: 168 },
   timeChip: { borderRadius: 14, paddingVertical: 11, alignItems: 'center', marginBottom: 8 },
   timeChipOn: { backgroundColor: LIME },

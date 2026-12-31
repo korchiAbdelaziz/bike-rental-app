@@ -1,5 +1,5 @@
-export type Lang='fr'|'en'|'ar'; export type Category='electric-bike'|'bike'|'e-scooter'|'scooter';
-export interface Product{id:string;name:string;category:Category;pricePerHour:number;available:number;total:number;battery?:string;autonomy?:string;speed?:string;images:string[];video?:string;rating:number}
+export type Lang='fr'|'en'|'ar'; export type Category='bike'|'trottinette'|'scooter';
+export interface Product{id:string;name:string;category:Category;pricePerHour:number;available:number;total:number;speed?:string;images:string[];video?:string;rating:number}
 export interface DiscountSlot{hour:number;percent:number} // server-defined off-peak
 export const DISCOUNT_SLOTS:DiscountSlot[]=[{hour:9,percent:20},{hour:12,percent:30},{hour:13,percent:30},{hour:14,percent:20},{hour:18,percent:20}];
 export const discountForHour=(h:number)=>DISCOUNT_SLOTS.find(s=>s.hour===h)?.percent??0;

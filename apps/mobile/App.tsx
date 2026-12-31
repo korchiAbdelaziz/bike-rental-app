@@ -12,13 +12,12 @@ import {
 import { downloadBookingPdf } from './src/bookingPdf';
 import QRCode from 'react-native-qrcode-svg';
 // Fonts to load with expo-font: ArchivoBlack, RobotoSlab, Cairo (Light/ExtraBold), Jersey15 accent.
-// Design: README mockup — clean light, black + lime, horizontal product cards, bottom nav.
+// Design: black + lime, dark + French by default (changed only in Profil), horizontal product cards.
 
 const CATEGORIES = [
   { key: 'all', icon: '🚲', labelKey: 'all' },
-  { key: 'electric-bike', icon: '⚡', labelKey: 'electricBikes' },
   { key: 'bike', icon: '🚲', labelKey: 'bikes' },
-  { key: 'e-scooter', icon: '🛴', labelKey: 'scooters' },
+  { key: 'trottinette', icon: '🛴', labelKey: 'trottinettes' },
   { key: 'scooter', icon: '🛵', labelKey: 'scooters' },
 ] as const;
 
@@ -26,7 +25,8 @@ function Main() {
   const { t, colors, lang, setLang, dark, setDark } = useApp();
   const { user } = useAuth();
   const [step, setStep] = useState(1);
-  const [tab, setTab] = useState<'home' | 'explorer' | 'favorites' | 'profile'>('home');
+  const [tab, setTab] = useState<'home' | 'favorites' | 'profile'>('home');
+  const [showFilters, setShowFilters] = useState(false); // filter options hidden by default
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
   const [cat, setCat] = useState<string>('all');
@@ -83,41 +83,33 @@ function Main() {
     setBookings([b, ...bookings]);
     celebrate();
     setSelectedBooking(b);
-    setStep(4);
+    setStep(5); // confirmation, separate from Profil (step 4)
   };
 
   const renderProduct = ({ item: p }: { item: Product }) => {
-    const electric = p.category.includes('electric') || p.category === 'e-scooter';
     const isFav = favs.includes(p.id);
     const q = qty[p.id] ?? 0;
     return (
       <Pressable onPress={() => setDetail(p)} style={[s.card, { backgroundColor: colors.card }]}>
-        <View>
-          <Image source={{ uri: p.images[0] }} style={s.cardImage} />
-          <Pressable
-            onPress={() => { setFavs(isFav ? favs.filter((f) => f !== p.id) : [...favs, p.id]); if (!isFav) celebrate(); }}
-            style={s.heartBtn}
-          >
-            <Text style={{ color: isFav ? '#E53935' : '#9AA08F', fontSize: 16 }}>{isFav ? '♥' : '♡'}</Text>
-          </Pressable>
-          {electric && (
-            <View style={s.electricBadge}>
-              <Text style={{ color: '#fff', fontSize: 10, fontWeight: '800' }}>⚡ {t('electric')}</Text>
-            </View>
-          )}
-        </View>
+        <Image source={{ uri: p.images[0] }} style={s.cardImage} />
         <View style={s.cardBody}>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            <Text style={{ color: '#E8B400' }}>★</Text>{' '}
-            <Text style={{ color: colors.text, fontWeight: '800' }}>{p.rating.toFixed(1).replace('.', ',')}</Text>
-            {'  ·  '}{p.available} {t('available')}
-          </Text>
+          <View style={s.cardTopRow}>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>
+              <Text style={{ color: '#E8B400' }}>★</Text>{' '}
+              <Text style={{ color: colors.text, fontWeight: '800' }}>{p.rating.toFixed(1).replace('.', ',')}</Text>
+            </Text>
+            <Pressable
+              onPress={() => { setFavs(isFav ? favs.filter((f) => f !== p.id) : [...favs, p.id]); if (!isFav) celebrate(); }}
+              style={[s.heartBtn, { backgroundColor: colors.bg }]}
+              hitSlop={8}
+            >
+              <Text style={{ color: isFav ? '#E53935' : '#9AA08F', fontSize: 17 }}>{isFav ? '♥' : '♡'}</Text>
+            </Pressable>
+          </View>
           <Text style={[s.cardName, { color: colors.text }]} numberOfLines={1}>{p.name}</Text>
-          <Text style={{ color: colors.muted, fontSize: 12 }}>
-            {p.autonomy ? `${t('autonomy')} ${p.autonomy} · ` : ''}{p.speed ?? ''}
-          </Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{p.speed ?? ''}</Text>
           <View style={s.cardFooter}>
-            <Text style={[s.price, { color: colors.text }]}>
+            <Text style={[s.price, { color: colors.text }]} numberOfLines={1}>
               {p.pricePerHour} MAD <Text style={{ color: colors.muted, fontSize: 11, fontFamily: undefined }}>{t('perHour')}</Text>
             </Text>
             {q === 0 ? (
@@ -139,21 +131,9 @@ function Main() {
 
   return (
     <View style={[s.root, { backgroundColor: colors.bg }]}>
-      {/* Header: single-R logo + language / dark toggles */}
-      <View style={s.header}>
+      {/* Header: logo only, opaque. Language/theme live in Profil (default dark + French). */}
+      <View style={[s.header, { backgroundColor: colors.bg }]}>
         <BaaydarLogo />
-        <View style={s.headerRow}>
-          {(['fr', 'en', 'ar'] as const).map((l) => (
-            <Pressable key={l} onPress={() => setLang(l)} style={[s.langChip, { backgroundColor: colors.card }, lang === l && s.langChipOn]}>
-              <Text style={{ color: lang === l ? BLACK : colors.muted, fontWeight: '800', fontSize: 11 }}>
-                {l === 'ar' ? 'عربي' : l.toUpperCase()}
-              </Text>
-            </Pressable>
-          ))}
-          <Pressable onPress={() => setDark(!dark)} style={[s.langChip, { backgroundColor: colors.card }]}>
-            <Text style={{ fontSize: 13 }}>{dark ? '☀️' : '🌙'}</Text>
-          </Pressable>
-        </View>
       </View>
 
       {step <= 3 && <PremiumStepper step={step as 1 | 2 | 3} />}
@@ -175,10 +155,15 @@ function Main() {
                 style={[s.searchInput, { color: colors.text }]}
               />
             </View>
-            <Pressable style={s.filterBtn} onPress={() => { setCat('all'); setSearch(''); setPage(1); }}>
-              <Text style={{ color: '#fff', fontSize: 16 }}>⚙</Text>
+            <Pressable
+              style={[s.filterBtn, showFilters && s.filterBtnOn]}
+              onPress={() => setShowFilters(!showFilters)}
+              accessibilityLabel={t('filters')}
+            >
+              <Text style={{ color: showFilters ? BLACK : '#fff', fontSize: 16 }}>⚙</Text>
             </Pressable>
           </View>
+          {showFilters && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.pills}>
             {CATEGORIES.map((c) => {
               const active = cat === c.key;
@@ -196,6 +181,7 @@ function Main() {
               );
             })}
           </ScrollView>
+          )}
 
           <FlatList
             ref={listRef}
@@ -235,23 +221,29 @@ function Main() {
       )}
 
       {detail && (
-        <View style={[s.sheet, { backgroundColor: colors.bg }]}>
+        <ScrollView style={[s.sheetWrap, { backgroundColor: colors.bg }]} contentContainerStyle={s.sheet}>
           <Pressable onPress={() => setDetail(null)} style={[s.backBtn, { backgroundColor: colors.card }]}>
             <Text style={{ color: colors.text, fontWeight: '900' }}>←</Text>
           </Pressable>
           <Gallery images={detail.images} video={detail.video} />
           <Text style={[s.title, { color: colors.text, marginHorizontal: 0 }]}>{detail.name}</Text>
           <Text style={{ color: colors.muted }}>
-            ★ {detail.rating.toFixed(1).replace('.', ',')} · {detail.battery ?? ''} · {detail.autonomy ?? ''} · {detail.speed ?? ''}
+            ★ {detail.rating.toFixed(1).replace('.', ',')} · {detail.speed ?? ''}
           </Text>
           <View style={[s.helmetStrip]}>
             <Text style={{ fontWeight: '800', color: BLACK }}>⛑ {t('helmets')}</Text>
           </View>
           <Quantity value={qty[detail.id] ?? 0} max={detail.available} onChange={(n) => setQty({ ...qty, [detail.id]: n })} />
+          <Pressable
+            style={s.addContinueBtn}
+            onPress={() => { if ((qty[detail.id] ?? 0) === 0) setQty({ ...qty, [detail.id]: 1 }); setDetail(null); }}
+          >
+            <Text style={s.addContinueText}>＋ {t('addAndContinue')}</Text>
+          </Pressable>
           <Pressable style={s.primaryBlack} onPress={() => { setDetail(null); setStep(2); }}>
             <Text style={s.primaryBlackText}>{t('chooseSchedule')} →</Text>
           </Pressable>
-        </View>
+        </ScrollView>
       )}
 
       {step === 2 && (
@@ -285,12 +277,14 @@ function Main() {
                 </Pressable>
               </>
             )}
+            {showPicker && (
             <PremiumDateTimePicker
               visible={showPicker}
               value={date}
               onClose={() => setShowPicker(false)}
               onConfirm={(d) => { setDate(d); setShowPicker(false); }}
             />
+            )}
           </View>
 
           <Text style={[s.sectionLabel, { color: colors.text }]}>◷ {t('duration')}</Text>
@@ -312,13 +306,12 @@ function Main() {
               <Image source={{ uri: p.images[0] }} style={s.recapImage} />
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{p.name} × {qty[p.id]}</Text>
-                <Text style={{ color: colors.muted, fontSize: 12 }}>{p.available} {t('available')}</Text>
               </View>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{p.pricePerHour * (qty[p.id] ?? 0) * duration} MAD</Text>
             </View>
           ))}
           {date && (
-            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>
+            <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }} numberOfLines={1} adjustsFontSizeToFit>
               {t('estimated')}: {total} MAD {discount > 0 ? `(-${discount}%)` : ''}
             </Text>
           )}
@@ -352,7 +345,7 @@ function Main() {
               {date?.toLocaleString()} · {duration}h
             </Text>
             <View style={s.helmetStrip}><Text style={{ fontWeight: '800', color: BLACK }}>⛑ {t('helmets')}</Text></View>
-            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 18 }}>
+            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 18 }} numberOfLines={1} adjustsFontSizeToFit>
               {t('total')}: {total} MAD {discount > 0 ? `(-${discount}%)` : ''}
             </Text>
           </View>
@@ -368,6 +361,44 @@ function Main() {
 
       {step === 4 && (
         <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 130 }]}>
+          <Text style={[s.screenTitle, { color: colors.text }]}>{t('profile')}</Text>
+          {/* Essential only: account, Mes réservations, Favoris, Réglages, logout (in AuthSection) */}
+          <AuthSection />
+          <Pressable style={[s.panel, s.recapRow, { backgroundColor: colors.card }]} onPress={() => { setTab('home'); setStep(5); }}>
+            <Text style={{ flex: 1, color: colors.text, fontWeight: '800' }}>📅 {t('myBookings')}</Text>
+            <Text style={{ color: colors.muted, fontWeight: '800' }}>{bookings.length} ›</Text>
+          </Pressable>
+          <Pressable style={[s.panel, s.recapRow, { backgroundColor: colors.card }]} onPress={() => onTab('favorites')}>
+            <Text style={{ flex: 1, color: colors.text, fontWeight: '800' }}>♥ {t('favorites')}</Text>
+            <Text style={{ color: colors.muted, fontWeight: '800' }}>{favs.length} ›</Text>
+          </Pressable>
+          <View style={[s.panel, { backgroundColor: colors.card }]}>
+            <Text style={{ color: colors.text, fontWeight: '800' }}>{t('settings')}</Text>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{t('language')}</Text>
+            <View style={s.headerRow}>
+              {(['fr', 'en', 'ar'] as const).map((l) => (
+                <Pressable key={l} onPress={() => setLang(l)} style={[s.langChip, { backgroundColor: colors.bg }, lang === l && s.langChipOn]}>
+                  <Text style={{ color: lang === l ? BLACK : colors.muted, fontWeight: '800', fontSize: 12 }}>
+                    {l === 'ar' ? 'عربي' : l.toUpperCase()}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={{ color: colors.muted, fontSize: 12 }}>{t('appearance')}</Text>
+            <View style={s.headerRow}>
+              <Pressable onPress={() => setDark(true)} style={[s.langChip, { backgroundColor: colors.bg }, dark && s.langChipOn]}>
+                <Text style={{ color: dark ? BLACK : colors.muted, fontWeight: '800', fontSize: 12 }}>🌙 {t('darkMode')}</Text>
+              </Pressable>
+              <Pressable onPress={() => setDark(false)} style={[s.langChip, { backgroundColor: colors.bg }, !dark && s.langChipOn]}>
+                <Text style={{ color: !dark ? BLACK : colors.muted, fontWeight: '800', fontSize: 12 }}>☀️ {t('lightMode')}</Text>
+              </Pressable>
+            </View>
+          </View>
+        </ScrollView>
+      )}
+
+      {step === 5 && (
+        <ScrollView contentContainerStyle={[s.pad, { paddingBottom: 130 }]}>
           {selectedBooking ? (
             <>
               <View style={s.checkCircle}><Text style={{ color: BLACK, fontSize: 30, fontWeight: '900' }}>✓</Text></View>
@@ -379,7 +410,9 @@ function Main() {
                     {item.name} × {item.quantity}
                   </Text>
                 ))}
-                <Text style={{ color: LIME, fontWeight: '900' }}>● {selectedBooking.status}</Text>
+                <View style={s.confirmedBadge}>
+                  <Text style={{ color: BLACK, fontWeight: '900', fontSize: 12 }}>✓ {t('confirmedShort')}</Text>
+                </View>
                 <View style={s.ticketDivider} />
                 <View style={s.ticketRow}>
                   <View style={s.qrBox}>
@@ -396,9 +429,13 @@ function Main() {
                       +{selectedBooking.durationHours}h
                     </Text>
                     <Text style={{ color: colors.muted, fontSize: 12 }}>{t('total')}</Text>
-                    <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 17 }}>
-                      {selectedBooking.total} MAD
-                      {selectedBooking.discountPercent > 0 ? `  -${selectedBooking.discountPercent}%` : ''}
+                    {selectedBooking.discountPercent > 0 && (
+                      <Text style={{ color: colors.muted, textDecorationLine: 'line-through' }} numberOfLines={1}>
+                        {Math.round(selectedBooking.total / (1 - selectedBooking.discountPercent / 100))} MAD
+                      </Text>
+                    )}
+                    <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 17 }} numberOfLines={1} adjustsFontSizeToFit>
+                      {selectedBooking.total} MAD{selectedBooking.discountPercent > 0 ? `  -${selectedBooking.discountPercent}%` : ''}
                     </Text>
                   </View>
                 </View>
@@ -443,14 +480,13 @@ function Main() {
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{b.date} {b.startTime} · {b.status}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>📍 {(b.shop ?? DEFAULT_SHOP).name} · {(b.shop ?? DEFAULT_SHOP).address}</Text>
               </View>
-              <Text style={{ color: colors.text, fontWeight: '800' }}>{b.total} MAD</Text>
+              <Text style={{ color: colors.text, fontWeight: '800' }} numberOfLines={1}>{b.total} MAD</Text>
             </Pressable>
           ))}
-          <AuthSection />
         </ScrollView>
       )}
 
-      {(step === 1 || step === 4) && <BottomNav tab={tab} favCount={favs.length} onTab={onTab} />}
+      {(step === 1 || step === 4 || step === 5) && <BottomNav tab={tab} favCount={favs.length} onTab={onTab} />}
 
       <ConfirmPopup
         visible={!!cancelTarget}
@@ -482,7 +518,7 @@ export default function App() {
 
 const s = StyleSheet.create({
   root: { flex: 1, paddingTop: 52 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 18, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: 'rgba(120,130,110,0.18)', zIndex: 20 },
   headerRow: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   langChip: { paddingHorizontal: 10, paddingVertical: 7, borderRadius: 99 },
   langChipOn: { backgroundColor: LIME },
@@ -493,6 +529,7 @@ const s = StyleSheet.create({
   searchBox: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, paddingHorizontal: 14, height: 50 },
   searchInput: { flex: 1, fontSize: 14 },
   filterBtn: { width: 50, height: 50, borderRadius: 16, backgroundColor: BLACK, alignItems: 'center', justifyContent: 'center' },
+  filterBtnOn: { backgroundColor: LIME },
   pills: { paddingHorizontal: 18, paddingVertical: 14, gap: 8 },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingVertical: 9, borderRadius: 99, borderWidth: 1, borderColor: 'rgba(120,130,110,0.2)' },
   pillOn: { backgroundColor: BLACK, borderColor: BLACK },
@@ -501,11 +538,8 @@ const s = StyleSheet.create({
     shadowColor: '#5A6B4A', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
   cardImage: { width: 112, height: 112, borderRadius: 16, backgroundColor: '#EEF0E6' },
-  heartBtn: {
-    position: 'absolute', top: 6, right: 6, width: 28, height: 28, borderRadius: 14,
-    backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center',
-  },
-  electricBadge: { position: 'absolute', left: 6, bottom: 6, backgroundColor: BLACK, borderRadius: 99, paddingHorizontal: 8, paddingVertical: 3 },
+  cardTopRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  heartBtn: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   cardBody: { flex: 1, justifyContent: 'space-between', paddingVertical: 4, gap: 2 },
   cardName: { fontFamily: 'ArchivoBlack', fontSize: 15 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
@@ -514,7 +548,8 @@ const s = StyleSheet.create({
   pagination: { flexDirection: 'row', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   pageChip: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   pageChipOn: { backgroundColor: LIME },
-  sheet: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, padding: 18, paddingTop: 56, gap: 14, zIndex: 10 },
+  sheetWrap: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 10 },
+  sheet: { padding: 18, paddingTop: 56, paddingBottom: 40, gap: 14 },
   backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   pad: { padding: 18, gap: 14 },
   screenHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
@@ -532,6 +567,9 @@ const s = StyleSheet.create({
     backgroundColor: '#EFF7D8', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 11,
   },
   primaryBlack: { backgroundColor: BLACK, padding: 17, borderRadius: 99, alignItems: 'center' },
+  addContinueBtn: { borderWidth: 2, borderColor: LIME, padding: 15, borderRadius: 99, alignItems: 'center' },
+  addContinueText: { color: LIME, fontFamily: 'ArchivoBlack', fontSize: 15 },
+  confirmedBadge: { alignSelf: 'flex-start', backgroundColor: LIME, borderRadius: 99, paddingHorizontal: 12, paddingVertical: 5 },
   primaryBlackText: { color: '#fff', fontFamily: 'ArchivoBlack', fontSize: 14 },
   primaryLime: { backgroundColor: LIME, padding: 15, borderRadius: 99, alignItems: 'center' },
   primaryLimeText: { color: BLACK, fontFamily: 'ArchivoBlack', fontSize: 13 },
