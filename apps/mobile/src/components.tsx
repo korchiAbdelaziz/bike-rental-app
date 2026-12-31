@@ -1,19 +1,178 @@
-import React, { useEffect, useRef } from 'react';
-import { View, Text, Pressable, Animated, StyleSheet, Image, ScrollView, Modal } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { View, Text, Pressable, Animated, StyleSheet, Image, ScrollView, Modal, Linking } from 'react-native';
 import { useApp } from './context';
 
 export const LIME = '#B8E62E';
 export const BLACK = '#111111';
 
-/** RIDE! logo — single stylized R (lime slash R) + IDE!. */
-export function RideLogo({ size = 30 }: { size?: number }) {
+/** Baaydar logo — lime B + aaydar, black/lime premium wordmark. */
+export function BaaydarLogo({ size = 30 }: { size?: number }) {
   const { colors } = useApp();
   return (
     <Text style={{ fontFamily: 'ArchivoBlack', fontSize: size, letterSpacing: -1 }}>
-      <Text style={{ color: LIME, fontStyle: 'italic' }}>R</Text>
-      <Text style={{ color: colors.text }}>IDE</Text>
-      <Text style={{ color: LIME }}>!</Text>
+      <Text style={{ color: LIME, fontStyle: 'italic' }}>B</Text>
+      <Text style={{ color: colors.text }}>aaydar</Text>
+      <Text style={{ color: LIME }}>.</Text>
     </Text>
+  );
+}
+
+/** Pickup shop location card with Maps link. */
+export function ShopLocationCard({ shop }: { shop: { name: string; address: string; city: string; mapsUrl: string } }) {
+  const { t, colors } = useApp();
+  return (
+    <View style={[s.shopCard, { backgroundColor: colors.card }]}>
+      <Text style={{ color: colors.muted, fontSize: 12, fontWeight: '800' }}>📍 {t('pickupLocation')}</Text>
+      <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 15 }}>{shop.name}</Text>
+      <Text style={{ color: colors.muted, fontSize: 13 }}>{shop.address}</Text>
+      <Pressable onPress={() => Linking.openURL(shop.mapsUrl)} style={s.mapsBtn}>
+        <Text style={{ color: BLACK, fontWeight: '900', fontSize: 13 }}>{t('openInMaps')} ↗</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/**
+ * Premium custom date/time picker (bottom sheet).
+ * - No default date/time: nothing is preselected unless `value` is passed (editing).
+ * - Past days and past hours/minutes (today) are disabled.
+ * - Minutes selectable in 5-minute steps (e.g. 06:30).
+ */
+export function PremiumDateTimePicker({
+  visible, value, onClose, onConfirm,
+}: {
+  visible: boolean;
+  value: Date | null;
+  onClose: () => void;
+  onConfirm: (d: Date) => void;
+}) {
+  const { t, colors, lang } = useApp();
+  const now = new Date();
+  const [viewMonth, setViewMonth] = useState(() => {
+    const base = value && value > now ? value : now;
+    return new Date(base.getFullYear(), base.getMonth(), 1);
+  });
+  const [day, setDay] = useState<Date | null>(value ? new Date(value.getFullYear(), value.getMonth(), value.getDate()) : null);
+  const [hour, setHour] = useState<number | null>(value ? value.getHours() : null);
+  const [minute, setMinute] = useState<number | null>(value ? value.getMinutes() : null);
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const firstOfMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
+  const daysInMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
+  const leadBlanks = (firstOfMonth.getDay() + 6) % 7; // Monday-first
+  const canGoPrev = viewMonth > new Date(now.getFullYear(), now.getMonth(), 1);
+  const locale = lang === 'ar' ? 'ar-MA' : lang === 'en' ? 'en-GB' : 'fr-FR';
+  const monthLabel = viewMonth.toLocaleDateString(locale, { month: 'long', year: 'numeric' });
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'narrow' }));
+
+  const isToday = day !== null && day.getTime() === todayStart.getTime();
+  const hourDisabled = (h: number) => !day || (isToday && h < now.getHours());
+  const minuteDisabled = (m: number) =>
+    !day || hour === null || (isToday && (hour < now.getHours() || (hour === now.getHours() && m <= now.getMinutes())));
+  const selected = day && hour !== null && minute !== null
+    ? new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute)
+    : null;
+  const valid = !!selected && selected.getTime() > Date.now();
+
+  const pickDay = (d: Date) => {
+    setDay(d);
+    // clear a now-past time when switching to today
+    if (d.getTime() === todayStart.getTime() && hour !== null &&
+        (hour < now.getHours() || (hour === now.getHours() && (minute ?? 0) <= now.getMinutes()))) {
+      setHour(null); setMinute(null);
+    }
+  };
+
+  return (
+    <Modal transparent visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={s.sheetOverlay}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} />
+        <View style={[s.sheetCard, { backgroundColor: colors.bg }]}>
+          <View style={s.sheetHandle} />
+          <Text style={[s.sheetTitle, { color: colors.text }]}>{t('insertDate')}</Text>
+
+          <Text style={[s.pickerLabel, { color: colors.text }]}>📅 {t('chooseDate')}</Text>
+          <View style={s.monthRow}>
+            <Pressable disabled={!canGoPrev} onPress={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1))}
+              style={[s.monthBtn, { backgroundColor: colors.card }, !canGoPrev && s.disabled]}>
+              <Text style={{ color: colors.text, fontWeight: '900' }}>‹</Text>
+            </Pressable>
+            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 15, textTransform: 'capitalize' }}>{monthLabel}</Text>
+            <Pressable onPress={() => setViewMonth(new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1))}
+              style={[s.monthBtn, { backgroundColor: colors.card }]}>
+              <Text style={{ color: colors.text, fontWeight: '900' }}>›</Text>
+            </Pressable>
+          </View>
+          <View style={s.weekRow}>
+            {weekdays.map((w, i) => <Text key={i} style={[s.weekDay, { color: colors.muted }]}>{w}</Text>)}
+          </View>
+          <View style={s.daysGrid}>
+            {Array.from({ length: leadBlanks }, (_, i) => <View key={'b' + i} style={s.dayCell} />)}
+            {Array.from({ length: daysInMonth }, (_, i) => {
+              const d = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), i + 1);
+              const past = d < todayStart;
+              const active = day !== null && d.getTime() === day.getTime();
+              const isTodayCell = d.getTime() === todayStart.getTime();
+              return (
+                <Pressable key={i} disabled={past} onPress={() => pickDay(d)} style={s.dayCell}>
+                  <View style={[s.dayCircle, active && s.dayCircleOn, isTodayCell && !active && s.dayToday, past && s.disabled]}>
+                    <Text style={{ color: active ? BLACK : colors.text, fontWeight: active || isTodayCell ? '900' : '600', fontSize: 14 }}>{i + 1}</Text>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <Text style={[s.pickerLabel, { color: colors.text }]}>◷ {t('chooseTime')}</Text>
+          <Text style={{ color: colors.muted, fontSize: 12 }}>{t('pastUnavailable')}</Text>
+          <View style={s.timeCols}>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.timeColLabel, { color: colors.muted }]}>{t('hour')}</Text>
+              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false}>
+                {Array.from({ length: 24 }, (_, h) => {
+                  const dis = hourDisabled(h); const active = hour === h;
+                  return (
+                    <Pressable key={h} disabled={dis} onPress={() => { setHour(h); if (minute !== null && isToday && h === now.getHours() && minute <= now.getMinutes()) setMinute(null); }}
+                      style={[s.timeChip, { backgroundColor: colors.card }, active && s.timeChipOn, dis && s.disabled]}>
+                      <Text style={{ color: active ? BLACK : colors.text, fontWeight: '800' }}>{String(h).padStart(2, '0')}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+            <Text style={{ color: colors.text, fontFamily: 'ArchivoBlack', fontSize: 20, marginTop: 44 }}>:</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={[s.timeColLabel, { color: colors.muted }]}>{t('minutes')}</Text>
+              <ScrollView style={s.timeScroll} showsVerticalScrollIndicator={false}>
+                {Array.from({ length: 12 }, (_, i) => i * 5).map((m) => {
+                  const dis = minuteDisabled(m); const active = minute === m;
+                  return (
+                    <Pressable key={m} disabled={dis} onPress={() => setMinute(m)}
+                      style={[s.timeChip, { backgroundColor: colors.card }, active && s.timeChipOn, dis && s.disabled]}>
+                      <Text style={{ color: active ? BLACK : colors.text, fontWeight: '800' }}>{String(m).padStart(2, '0')}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+            </View>
+          </View>
+
+          {selected && (
+            <Text style={{ color: colors.text, fontWeight: '800', textAlign: 'center' }}>
+              {selected.toLocaleDateString(locale)} · {String(hour).padStart(2, '0')}:{String(minute).padStart(2, '0')}
+            </Text>
+          )}
+          <Pressable disabled={!valid} onPress={() => selected && onConfirm(selected)}
+            style={[s.sheetConfirm, !valid && s.disabled]}>
+            <Text style={{ color: BLACK, fontFamily: 'ArchivoBlack', fontSize: 14 }}>✓ {t('confirmSchedule')}</Text>
+          </Pressable>
+          <Pressable onPress={onClose}>
+            <Text style={{ color: colors.muted, fontWeight: '700', textAlign: 'center', padding: 4 }}>{t('cancel')}</Text>
+          </Pressable>
+        </View>
+      </View>
+    </Modal>
   );
 }
 
@@ -235,4 +394,26 @@ const s = StyleSheet.create({
   popup: { padding: 24, borderRadius: 24, gap: 14, width: '85%' },
   popupTitle: { fontFamily: 'ArchivoBlack', fontSize: 17 },
   danger: { backgroundColor: '#E53935', padding: 14, borderRadius: 99, alignItems: 'center' },
+  shopCard: { borderRadius: 20, padding: 16, gap: 6 },
+  mapsBtn: { alignSelf: 'flex-start', backgroundColor: LIME, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8, marginTop: 4 },
+  sheetOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,.45)' },
+  sheetCard: { borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 20, gap: 12, maxHeight: '92%' },
+  sheetHandle: { width: 44, height: 5, borderRadius: 3, backgroundColor: '#D8DCCB', alignSelf: 'center' },
+  sheetTitle: { fontFamily: 'ArchivoBlack', fontSize: 19 },
+  pickerLabel: { fontFamily: 'ArchivoBlack', fontSize: 14, marginTop: 4 },
+  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  monthBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  weekRow: { flexDirection: 'row' },
+  weekDay: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '800' },
+  daysGrid: { flexDirection: 'row', flexWrap: 'wrap' },
+  dayCell: { width: '14.28%', alignItems: 'center', paddingVertical: 3 },
+  dayCircle: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  dayCircleOn: { backgroundColor: LIME },
+  dayToday: { borderWidth: 1.5, borderColor: LIME },
+  timeCols: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  timeColLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center', marginBottom: 6 },
+  timeScroll: { maxHeight: 168 },
+  timeChip: { borderRadius: 14, paddingVertical: 11, alignItems: 'center', marginBottom: 8 },
+  timeChipOn: { backgroundColor: LIME },
+  sheetConfirm: { backgroundColor: LIME, padding: 16, borderRadius: 99, alignItems: 'center' },
 });

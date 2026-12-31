@@ -1,6 +1,6 @@
 generator client { provider = "prisma-client-js" }
 datasource db { provider = "postgresql" url = env("DATABASE_URL") }
-model Shop { id String @id @default(cuid()) name String products Product[] bookings Booking[] }
+model Shop { id String @id @default(cuid()) name String address String city String latitude Float longitude Float mapsUrl String phone String? products Product[] bookings Booking[] }
 model User { id String @id @default(cuid()) name String phone String? @unique email String? @unique firebaseUid String? @unique bookings Booking[] createdAt DateTime @default(now()) }
 model Product { id String @id @default(cuid()) shopId String shop Shop @relation(fields:[shopId],references:[id]) name String category String pricePerHour Int total Int images String[] video String? battery String? autonomy String? speed String? bookingItems BookingItem[] }
 model DiscountSlot { id String @id @default(cuid()) hour Int @unique percent Int }

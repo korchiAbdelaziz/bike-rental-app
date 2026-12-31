@@ -1,12 +1,12 @@
-# RIDE! — Bike Rental App
+# Baaydar — Bike & Scooter Rental App
 
-![RIDE! app](assets/app-mockup.webp)
+![Baaydar app](assets/app-mockup.webp)
 
-**RIDE!** is a complete bike, e-bike and scooter rental application for small rental shops: clients choose a ride, insert their date and time, authenticate at validation, and receive a QR code to show at the shop. Shop managers follow bookings, revenue and live rental locations from a web dashboard.
+**Baaydar** is a complete bike, e-bike and scooter rental application for small rental shops: clients choose a ride, insert their date and time, authenticate at validation, and receive a QR code to show at the shop. Shop managers follow bookings, revenue and live rental locations from a web dashboard.
 
 ![Rides](assets/products.webp)
 
-Full source code for Abdelaziz's validated bike / e-bike / scooter rental prototype, ready for shops to rent rides with QR confirmation, off-peak discounts, dark mode and Arabic/French/English.
+Full source code for Abdelaziz's validated Baaydar bike / e-bike / scooter rental app, ready for shops to rent rides with QR confirmation, PDF booking download, pickup shop location, off-peak discounts, dark mode and Arabic/French/English.
 
 ## Monorepo
 - `apps/mobile` — React Native + Expo + TypeScript (iOS/Android client)
@@ -15,10 +15,10 @@ Full source code for Abdelaziz's validated bike / e-bike / scooter rental protot
 - `packages/shared` — shared types, 45-ride catalogue, i18n AR/FR/EN, theme, discount slots
 
 ## Validated features implemented
-Ton ride (45 rides, pagination 15/page, categories, search, favorites), quantity capped at availability with + disabled and “Max atteint”, product detail gallery (multiple images + video), Horaire with **no default date/time** (“Insérer une date et une heure” → “Modifier”), date/time picker, server-defined off-peak discounts (-20% / -30%), Validation with QR booking code, payment at shop, free helmets included, cancel confirmation popup, Mes réservations with animated detail ticket, premium stepper, motion animations, gift/confetti after transactions, compact “Poursuivre la commande” CTA, dark mode, instant AR/FR/EN with RTL for Arabic, fonts Archivo Black / Roboto Slab / Cairo / Jersey 15 accent, black + lime design.
+Ton ride (45 rides, pagination 15/page, categories, search, favorites), quantity capped at availability with + disabled and “Max atteint”, product detail gallery (multiple images + video), Horaire with **no default date/time** (“Insérer une date et une heure” → “Modifier”), premium custom date/time picker with minutes selection and past dates/times disabled (no default date/time), server-defined off-peak discounts (-20% / -30%), Validation with QR booking code (BAAYDAR- prefix), downloadable PDF with QR + order details, pickup shop location with Maps link in booking/confirmation/detail/PDF, payment at shop, free helmets included, cancel confirmation popup, Mes réservations with animated detail ticket, premium stepper, motion animations, gift/confetti after transactions, compact “Poursuivre la commande” CTA, dark mode, instant AR/FR/EN with RTL for Arabic, fonts Archivo Black / Roboto Slab / Cairo / Jersey 15 accent, black + lime design.
 
 ## Backend
-Prisma models: Shop, User, Product, DiscountSlot, Booking, BookingItem, LocationPing. REST: `GET /products?page&search&category`, `POST /bookings` (availability + discount + QR), `GET /bookings`, `GET /bookings/:id`, `PATCH /bookings/:id/cancel`, `GET /discount-slots`. Socket.IO `location` events only during an active rental with client consent, stopping at return (no GPS in the bike; phone location, last known position if phone is off).
+Prisma models: Shop (name, address, city, latitude, longitude, mapsUrl, phone), User, Product, DiscountSlot, Booking, BookingItem, LocationPing. REST: `GET /products?page&search&category`, `POST /bookings` (availability + discount + QR), `GET /bookings`, `GET /bookings/:id`, `PATCH /bookings/:id/cancel`, `GET /discount-slots`. Socket.IO `location` events only during an active rental with client consent, stopping at return (no GPS in the bike; phone location, last known position if phone is off).
 
 ## Setup
 ```bash

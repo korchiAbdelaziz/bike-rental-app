@@ -1,5 +1,5 @@
 {
-  "name": "bike-rental-app",
+  "name": "baaydar",
   "private": true,
   "version": "1.0.0",
   "workspaces": [
@@ -7,9 +7,9 @@
     "packages/*"
   ],
   "scripts": {
-    "dev:mobile": "npm -w @bike/mobile run start",
-    "dev:api": "npm -w @bike/api run start:dev",
-    "dev:admin": "npm -w @bike/admin run dev",
+    "dev:mobile": "npm -w @baaydar/mobile run start",
+    "dev:api": "npm -w @baaydar/api run start:dev",
+    "dev:admin": "npm -w @baaydar/admin run dev",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
 }

@@ -1,5 +1,5 @@
 {
-  "name": "@bike/api",
+  "name": "@baaydar/api",
   "version": "1.0.0",
   "scripts": {
     "start:dev": "nest start --watch",

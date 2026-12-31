@@ -9,7 +9,7 @@ import { useApp } from './context';
 WebBrowser.maybeCompleteAuthSession();
 export interface AppUser { uid: string; name: string; phone: string; email: string; provider: 'password'|'google'|'dev' }
 const Ctx = createContext<any>(null);
-const PROFILE_KEY = 'ride.profile';
+const PROFILE_KEY = 'baaydar.profile';
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AppUser|null>(null); const [loading, setLoading] = useState(true);
   useEffect(() => { (async () => {

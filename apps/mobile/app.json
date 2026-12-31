@@ -1,17 +1,17 @@
 {
   "expo": {
-    "name": "RIDE! Bike Rental",
-    "slug": "bike-rental-app",
-    "scheme": "ride",
+    "name": "Baaydar",
+    "slug": "baaydar",
+    "scheme": "baaydar",
     "platforms": [
       "ios",
       "android"
     ],
     "ios": {
-      "bundleIdentifier": "com.ride.bikerental"
+      "bundleIdentifier": "com.baaydar.app"
     },
     "android": {
-      "package": "com.ride.bikerental"
+      "package": "com.baaydar.app"
     }
   }
 }

@@ -2,14 +2,14 @@ import React, { useRef, useState } from 'react';
 import {
   View, Text, FlatList, Pressable, TextInput, StyleSheet, ScrollView, Alert, Image,
 } from 'react-native';
-import { PRODUCTS, PAGE_SIZE, discountForHour, Product, Booking } from '../../packages/shared/src';
+import { PRODUCTS, PAGE_SIZE, discountForHour, Product, Booking, DEFAULT_SHOP } from '../../packages/shared/src';
 import { AppProvider, useApp } from './src/context';
 import { AuthProvider, useAuth, AuthSection } from './src/auth';
 import {
   PremiumStepper, CompactCTA, Quantity, Gallery, GiftAnimation, ConfirmPopup,
-  RideLogo, BottomNav, LIME, BLACK,
+  BaaydarLogo, BottomNav, PremiumDateTimePicker, ShopLocationCard, LIME, BLACK,
 } from './src/components';
-import DateTimePicker from '@react-native-community/datetimepicker';
+import { downloadBookingPdf } from './src/bookingPdf';
 import QRCode from 'react-native-qrcode-svg';
 // Fonts to load with expo-font: ArchivoBlack, RobotoSlab, Cairo (Light/ExtraBold), Jersey15 accent.
 // Design: README mockup — clean light, black + lime, horizontal product cards, bottom nav.
@@ -36,12 +36,12 @@ function Main() {
   const [date, setDate] = useState<Date | null>(null); // NO default date/time — user must insert
   const [duration, setDuration] = useState(2);
   const [showPicker, setShowPicker] = useState(false);
-  const [pickerMode, setPickerMode] = useState<'date' | 'time'>('date');
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
   const [gift, setGift] = useState(false);
   const [cancelTarget, setCancelTarget] = useState<Booking | null>(null);
   const listRef = useRef<FlatList<Product>>(null);
+  const qrRef = useRef<any>(null);
 
   const filtered = PRODUCTS.filter(
     (p) =>
@@ -70,15 +70,15 @@ function Main() {
   };
 
   const confirm = () => {
-    if (!date) return Alert.alert(t('insertDate'));
+    if (!date || date.getTime() <= Date.now()) return Alert.alert(t('insertDate'));
     if (!user) return Alert.alert(t('authRequired'));
-    const code = 'RIDE-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    const code = 'BAAYDAR-' + Math.random().toString(36).slice(2, 8).toUpperCase();
     const b: Booking = {
       id: code, code, qrPayload: code,
       items: selected.map((p) => ({ productId: p.id, name: p.name, quantity: qty[p.id] })),
       date: date.toDateString(), startTime: date.toTimeString().slice(0, 5),
       durationHours: duration, total, discountPercent: discount, status: 'confirmed',
-      customerName: user.name || user.email, phone: user.phone || '', helmetsIncluded: true,
+      customerName: user.name || user.email, phone: user.phone || '', helmetsIncluded: true, shop: DEFAULT_SHOP,
     };
     setBookings([b, ...bookings]);
     celebrate();
@@ -141,7 +141,7 @@ function Main() {
     <View style={[s.root, { backgroundColor: colors.bg }]}>
       {/* Header: single-R logo + language / dark toggles */}
       <View style={s.header}>
-        <RideLogo />
+        <BaaydarLogo />
         <View style={s.headerRow}>
           {(['fr', 'en', 'ar'] as const).map((l) => (
             <Pressable key={l} onPress={() => setLang(l)} style={[s.langChip, { backgroundColor: colors.card }, lang === l && s.langChipOn]}>
@@ -267,37 +267,30 @@ function Main() {
 
           <View style={[s.panel, { backgroundColor: colors.card }]}>
             {!date ? (
-              <Pressable style={s.primaryLime} onPress={() => { setPickerMode('date'); setShowPicker(true); }}>
+              <Pressable style={s.primaryLime} onPress={() => setShowPicker(true)}>
                 <Text style={s.primaryLimeText}>📅 {t('insertDate')}</Text>
               </Pressable>
             ) : (
               <>
                 <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>
-                  {date.toLocaleDateString()} · {date.toTimeString().slice(0, 5)}
+                  {date.toLocaleDateString()} · {String(date.getHours()).padStart(2, '0')}:{String(date.getMinutes()).padStart(2, '0')}
                 </Text>
                 {discount > 0 && (
                   <View style={s.discountBadge}>
                     <Text style={{ color: BLACK, fontWeight: '900' }}>-{discount}% {t('offPeak')}</Text>
                   </View>
                 )}
-                <Pressable style={s.primaryLime} onPress={() => { setPickerMode('date'); setShowPicker(true); }}>
+                <Pressable style={s.primaryLime} onPress={() => setShowPicker(true)}>
                   <Text style={s.primaryLimeText}>📅 {t('modify')}</Text>
                 </Pressable>
               </>
             )}
-            {showPicker && (
-              <DateTimePicker
-                value={date ?? new Date()}
-                mode={pickerMode}
-                onChange={(_, d) => {
-                  if (d) {
-                    setDate(d);
-                    if (pickerMode === 'date') setPickerMode('time');
-                    else setShowPicker(false);
-                  } else setShowPicker(false);
-                }}
-              />
-            )}
+            <PremiumDateTimePicker
+              visible={showPicker}
+              value={date}
+              onClose={() => setShowPicker(false)}
+              onConfirm={(d) => { setDate(d); setShowPicker(false); }}
+            />
           </View>
 
           <Text style={[s.sectionLabel, { color: colors.text }]}>◷ {t('duration')}</Text>
@@ -363,6 +356,7 @@ function Main() {
               {t('total')}: {total} MAD {discount > 0 ? `(-${discount}%)` : ''}
             </Text>
           </View>
+          <ShopLocationCard shop={DEFAULT_SHOP} />
           <AuthSection />
           <Text style={{ color: colors.muted, textAlign: 'center' }}>{t('payAtShop')}</Text>
           <Pressable style={s.primaryBlack} onPress={confirm}>
@@ -389,7 +383,7 @@ function Main() {
                 <View style={s.ticketDivider} />
                 <View style={s.ticketRow}>
                   <View style={s.qrBox}>
-                    <QRCode value={selectedBooking.qrPayload} size={104} />
+                    <QRCode value={selectedBooking.qrPayload} size={104} getRef={(c: any) => { qrRef.current = c; }} />
                     <Text style={{ color: colors.muted, fontSize: 10, marginTop: 6 }}>{selectedBooking.code}</Text>
                   </View>
                   <View style={{ flex: 1, gap: 8 }}>
@@ -412,6 +406,26 @@ function Main() {
                   <Text style={{ fontWeight: '800', color: BLACK }}>⛑ {t('helmets')}</Text>
                   <Text style={{ color: '#5A8A00', fontWeight: '900' }}>✓</Text>
                 </View>
+                <ShopLocationCard shop={selectedBooking.shop ?? DEFAULT_SHOP} />
+                <Pressable
+                  style={s.primaryBlack}
+                  onPress={() => {
+                    const labels = Object.fromEntries(
+                      ['confirmed','orderDetails','customer','departure','duration','total','payAtShop','bookingCode','helmets','pickupLocation','openInMaps']
+                        .map((k) => [k, t(k)]),
+                    );
+                    const booking = { ...selectedBooking, shop: selectedBooking.shop ?? DEFAULT_SHOP };
+                    if (qrRef.current?.toDataURL) {
+                      qrRef.current.toDataURL((data: string) =>
+                        downloadBookingPdf(booking, labels, `data:image/png;base64,${data}`).catch((e: any) => Alert.alert('PDF', e.message)),
+                      );
+                    } else {
+                      downloadBookingPdf(booking, labels).catch((e: any) => Alert.alert('PDF', e.message));
+                    }
+                  }}
+                >
+                  <Text style={s.primaryBlackText}>⬇ {t('downloadPdf')}</Text>
+                </Pressable>
                 {selectedBooking.status === 'confirmed' && (
                   <Pressable onPress={() => setCancelTarget(selectedBooking)}>
                     <Text style={{ color: '#E53935', fontWeight: '800', textAlign: 'center', padding: 6 }}>{t('cancel')}</Text>
@@ -427,6 +441,7 @@ function Main() {
               <View style={{ flex: 1 }}>
                 <Text style={{ color: colors.text, fontWeight: '800' }}>{b.code}</Text>
                 <Text style={{ color: colors.muted, fontSize: 12 }}>{b.date} {b.startTime} · {b.status}</Text>
+                <Text style={{ color: colors.muted, fontSize: 12 }}>📍 {(b.shop ?? DEFAULT_SHOP).name} · {(b.shop ?? DEFAULT_SHOP).address}</Text>
               </View>
               <Text style={{ color: colors.text, fontWeight: '800' }}>{b.total} MAD</Text>
             </Pressable>
