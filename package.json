@@ -1,0 +1,15 @@
+{
+  "name": "bike-rental-app",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:mobile": "npm -w @bike/mobile run start",
+    "dev:api": "npm -w @bike/api run start:dev",
+    "dev:admin": "npm -w @bike/admin run dev",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}

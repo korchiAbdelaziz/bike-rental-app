@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "RIDE! Bike Rental",
+    "slug": "bike-rental-app",
+    "scheme": "ride",
+    "platforms": [
+      "ios",
+      "android"
+    ],
+    "ios": {
+      "bundleIdentifier": "com.ride.bikerental"
+    },
+    "android": {
+      "package": "com.ride.bikerental"
+    }
+  }
+}

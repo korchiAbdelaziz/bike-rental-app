@@ -1,0 +1,4 @@
+import {Injectable} from '@nestjs/common';import {PrismaService} from './prisma.service';
+@Injectable()export class AvailabilityService{constructor(private prisma:PrismaService){}
+ async availableQuantity(productId:string,start:Date,durationHours:number){const end=new Date(start.getTime()+durationHours*3600e3);const product=await this.prisma.product.findUniqueOrThrow({where:{id:productId}});const overlapping=await this.prisma.bookingItem.findMany({where:{productId,booking:{status:{in:['confirmed','active']},startAt:{lt:end}}},include:{booking:true}});const used=overlapping.filter(i=>new Date(i.booking.startAt.getTime()+i.booking.durationHours*3600e3)>start).reduce((s,i)=>s+i.quantity,0);return Math.max(0,product.total-used)}
+ async discountPercent(start:Date){const slot=await this.prisma.discountSlot.findUnique({where:{hour:start.getHours()}});return slot?.percent??0}}

@@ -1,0 +1,1 @@
+import {Controller,Get} from '@nestjs/common';import {PrismaService} from './prisma.service';@Controller('discount-slots')export class DiscountsController{constructor(private prisma:PrismaService){}@Get()list(){return this.prisma.discountSlot.findMany({orderBy:{hour:'asc'}})}}
