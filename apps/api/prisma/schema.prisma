@@ -2,7 +2,7 @@ generator client { provider = "prisma-client-js" }
 datasource db { provider = "postgresql" url = env("DATABASE_URL") }
 model Shop { id String @id @default(cuid()) name String address String city String latitude Float longitude Float mapsUrl String phone String? products Product[] bookings Booking[] }
 model User { id String @id @default(cuid()) name String phone String? @unique email String? @unique firebaseUid String? @unique bookings Booking[] createdAt DateTime @default(now()) }
-model Product { id String @id @default(cuid()) shopId String shop Shop @relation(fields:[shopId],references:[id]) name String category String pricePerHour Int total Int images String[] video String? battery String? autonomy String? speed String? bookingItems BookingItem[] }
+model Product { id String @id @default(cuid()) shopId String shop Shop @relation(fields:[shopId],references:[id]) name String category String pricePerHour Int total Int images String[] video String? speed String? bookingItems BookingItem[] }
 model DiscountSlot { id String @id @default(cuid()) hour Int @unique percent Int }
 model Booking { id String @id @default(cuid()) code String @unique qrPayload String shopId String shop Shop @relation(fields:[shopId],references:[id]) userId String? user User? @relation(fields:[userId],references:[id]) customerName String phone String startAt DateTime durationHours Int total Int discountPercent Int status String @default("confirmed") items BookingItem[] locations LocationPing[] createdAt DateTime @default(now()) }
 model BookingItem { id String @id @default(cuid()) bookingId String booking Booking @relation(fields:[bookingId],references:[id]) productId String product Product @relation(fields:[productId],references:[id]) quantity Int }
