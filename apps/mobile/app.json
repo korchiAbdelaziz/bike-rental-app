@@ -8,10 +8,12 @@
       "android"
     ],
     "ios": {
-      "bundleIdentifier": "com.baaydar.app"
+      "bundleIdentifier": "com.baaydar.app",
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
-      "package": "com.baaydar.app"
+      "package": "com.baaydar.app",
+      "googleServicesFile": "./google-services.json"
     }
   }
 }

@@ -1,0 +1,54 @@
+{
+  "project_info": {
+    "project_number": "407516928966",
+    "project_id": "baaydar-8c204",
+    "storage_bucket": "baaydar-8c204.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:407516928966:android:327370735c46de1d02b0c7",
+        "android_client_info": {
+          "package_name": "com.baaydar.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "407516928966-pi05g5s3enudremf760f7lmurthqie8n.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.baaydar.app",
+            "certificate_hash": "7e803f86c7dd421762d31b1ceeae33895959dd1b"
+          }
+        },
+        {
+          "client_id": "407516928966-fgeg5b5roa7lg4jsobdpf5kf42nqf9p4.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3s1dYtzb2-at5WfNmNrMHQ-14RrQG1S8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "407516928966-fgeg5b5roa7lg4jsobdpf5kf42nqf9p4.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "407516928966-fjdki8ilbpvaqcpkijlu1skhfcsenamo.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.baaydar.app"
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
