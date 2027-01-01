@@ -18,6 +18,12 @@
     "version": "1.0.0",
     "plugins": [
       "expo-dev-client"
-    ]
+    ],
+    "owner": "mymobileappss-team",
+    "extra": {
+      "eas": {
+        "projectId": "a7a28ce2-3970-4be8-9eb7-83a6d05911ff"
+      }
+    }
   }
 }
